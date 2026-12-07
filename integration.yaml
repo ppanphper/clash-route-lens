@@ -1,0 +1,5 @@
+# 合并到 Sub-Store 引用模板的顶层。
+# 更新并应用订阅时，Mihomo 为首次使用的目录下载工具包。
+external-ui: ui
+external-ui-name: route-lens
+external-ui-url: "https://github.com/ppanphper/clash-route-lens/releases/latest/download/route-lens.zip"
