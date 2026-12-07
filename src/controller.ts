@@ -1,4 +1,21 @@
-import type { RuntimeProxy } from './types';
+import type { RoutingConfig, RuntimeProxy } from './types';
+
+export interface LocalState {
+  config: RoutingConfig;
+  proxies: Record<string, RuntimeProxy>;
+  source: { path: string; label: string };
+  core: { connected: boolean; mode?: string; message?: string };
+  version: string;
+}
+
+export async function readLocalState(): Promise<LocalState | null> {
+  const response = await fetch('/api/local/state', { cache: 'no-store', credentials: 'same-origin' });
+  if (response.status === 404) return null;
+  if (!response.headers.get('content-type')?.includes('application/json')) return null;
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || `本机配置返回 HTTP ${response.status}。`);
+  return payload;
+}
 
 function endpoint(base: string, path: string): URL {
   const url = new URL(base);

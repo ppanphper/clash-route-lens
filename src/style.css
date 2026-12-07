@@ -11,6 +11,8 @@
   :root { --bg: #11191e; --surface: #19242a; --text: #e5edf0; --muted: #a9b8bf; --line: #34434b; --input-line: #6d828c; --accent: #82d4b4; --accent-text: #10251d; --soft: #20382f; --focus: #9ee7c9; --danger: #ffabab; --warning: #edc080; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.source-content .field-note { overflow-wrap: anywhere; }
 body { margin: 0; }
 .skip-link { position: absolute; top: 8px; left: 16px; padding: 10px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--focus); border-radius: 6px; transform: translateY(-150%); z-index: 5; }
 .skip-link:focus { transform: translateY(0); }
