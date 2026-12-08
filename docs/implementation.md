@@ -5,7 +5,8 @@
 - `src/config.ts`：解析完整 YAML，提取选路字段和入口。
 - `src/engine.ts`：纯计算的 TypeScript 匹配器，按 Mihomo v1.19.33 规则语义实现。
 - `src/data.ts`：读取配置地址、YAML/text provider 和 GeoSite/GeoIP protobuf 数据。
-- `src/controller.ts`：读取本机 `/proxies`，并提供用户主动触发的 `/upgrade/ui`。
+- `src/controller.ts`：读取本机 `/proxies`，并提供网页更新使用的 `/upgrade/ui`。
+- `src/updater.ts`：读取 GitHub 发布版本，并按数字比较版本号。
 - `src/main.ts`：表单、原生端口下拉框、匹配过程与组选择。
 - `cmd/route-lens/`：本机配置读取、核心 IPC 读取、规则缓存读取和内嵌页面服务。
 - `scripts/build-native.py`：构建各平台的本机组件。
@@ -35,7 +36,7 @@ v0.2.0 的本机自动模式将上述读取统一到同源 `/api/local/` 接口�
 
 ## 分发
 
-`external-ui-url` 负责工具 ZIP。`external-ui-name` 将工具放入专用 UI 子目录。Mihomo 首次检查空目录时下载；已有目录通过更新按钮获取新版。
+`external-ui-url` 负责工具 ZIP。`external-ui-name` 将工具放入专用 UI 子目录。Mihomo 首次检查空目录时下载；v0.3.0 起，静态页面打开并连接本机核心后检查发布版本，发现新版时调用 `/upgrade/ui` 覆盖同一目录并刷新。具体流程见 [网页自动更新](ui-updates.md)。
 
 发布仓库为 `ppanphper/clash-route-lens`，Release 的稳定资源名为 `route-lens.zip`。配置组合 `external-ui: ui` 与 `external-ui-name: route-lens` 对应磁盘目录 `ui/route-lens/` 和浏览器路径 `/ui/route-lens/`。首次加入 UI 配置后重启核心，使 HTTP 路由完成初始化。Clash Verge 的外部控制器须在本机启用。
 

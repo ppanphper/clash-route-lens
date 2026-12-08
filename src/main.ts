@@ -3,6 +3,7 @@ import { parseConfig, listPorts } from './config';
 import { simulate, createDataStore, groupMembers } from './engine';
 import { fetchText, loadData, consumeData } from './data';
 import { connectionFromURL, readLocalState, readProxies, updateUI } from './controller';
+import { version, latestVersion, isNewerVersion } from './updater';
 import type { RoutingConfig, RuntimeProxy, RouteResult, RequestInput } from './types';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -65,9 +66,9 @@ app.innerHTML = `
       <p id="controller-note" class="field-note">从 Clash Verge 的 Web UI 入口打开时，可自动带入连接信息。查询时只读取策略组。</p>
       <p id="controller-message" class="message" role="status"></p>
       <div id="assumption-list" class="assumption-list"></div>
-      <div id="tool-update" class="tool-update"><button id="update-tool" type="button" class="quiet">更新工具</button><span>通过核心读取 external-ui-url 中的工具包。</span></div>
+      <div id="tool-update" class="tool-update"><button id="update-tool" type="button" class="quiet">检查更新</button><span>打开页面时自动检查版本。</span></div>
     </div></details>
-    <footer><span>Route Lens <span class="version">0.2.0</span></span><span>依据已载入配置推演 · 实际网络出口另行验证</span></footer>
+    <footer><span>Route Lens <span class="version">${version}</span><span id="update-message" role="status"></span></span><span>依据已载入配置推演 · 实际网络出口另行验证</span></footer>
   </main>`;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -88,6 +89,11 @@ let localMode = true;
 let localConfig = '';
 let localRuntime = '';
 let syncing: Promise<void> | undefined;
+let updateChecked = false;
+
+function hostedByCore(): boolean {
+  return location.pathname.startsWith('/ui/route-lens/') && new URL(value('api-url')).origin === location.origin;
+}
 
 function installConfig(raw: string, label: string) {
   config = parseConfig(raw); data = createDataStore(config); assumptions = {}; lastResult = undefined;
@@ -175,7 +181,7 @@ function setLocalMode(enabled: boolean) {
   $('local-source').hidden = !enabled;
   $('manual-source').hidden = enabled;
   $('controller-form').hidden = enabled;
-  $('tool-update').hidden = enabled;
+  $('tool-update').hidden = enabled || !hostedByCore();
   $('controller-note').textContent = enabled
     ? '配置和策略选择通过本机组件自动读取。下面的推演选择只作用于页面计算。'
     : '从 Clash Verge 的 Web UI 入口打开时，可自动带入连接信息。查询时只读取策略组。';
@@ -335,15 +341,35 @@ async function connectCore() {
     sessionStorage.setItem('route-lens-core', JSON.stringify({ api: value('api-url'), secret: value('api-secret') }));
     $('controller-summary').textContent = '已连接本机核心'; message('controller-message', '当前选择已读取。查询时同步读取最新选择。');
     renderAssumptions();
+    if (!updateChecked && hostedByCore()) {
+      updateChecked = true;
+      void checkForUpdate();
+    }
   } catch (error) { connected = false; runtime = {}; renderAssumptions(); $('controller-summary').textContent = '核心连接待确认'; message('controller-message', errorMessage(error), true); }
 }
 $('controller-form').addEventListener('submit', e => { e.preventDefault(); void connectCore(); });
-$('update-tool').addEventListener('click', async () => {
-  const button = $<HTMLButtonElement>('update-tool'); button.disabled = true; message('controller-message', '正在通过本机核心更新工具…');
-  try { await updateUI(value('api-url'), value('api-secret')); message('controller-message', '工具包已更新，刷新页面即可使用新版。'); }
-  catch (error) { message('controller-message', errorMessage(error), true); }
+async function checkForUpdate() {
+  const button = $<HTMLButtonElement>('update-tool');
+  if (button.disabled) return;
+  button.disabled = true;
+  message('update-message', ' · 正在检查更新…');
+  try {
+    const latest = await latestVersion();
+    if (!isNewerVersion(latest, version)) {
+      message('update-message', ' · 已是最新版本');
+      return;
+    }
+    message('update-message', ` · 正在更新至 ${latest}…`);
+    await updateUI(value('api-url'), value('api-secret'));
+    message('update-message', ' · 更新完成，正在刷新…');
+    await fetch(location.href, { cache: 'reload', credentials: 'same-origin' });
+    location.reload();
+  } catch (error) {
+    message('update-message', ` · 更新待完成：${error instanceof Error ? error.message : String(error)}`, true);
+  }
   finally { button.disabled = false; }
-});
+}
+$('update-tool').addEventListener('click', () => { void checkForUpdate(); });
 
 const initialURL = connectionFromURL();
 const storedConnection = JSON.parse(sessionStorage.getItem('route-lens-core') || '{}');

@@ -1,6 +1,6 @@
 {
   "name": "route-lens",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Offline Mihomo routing analysis with configuration-derived listener selection",
   "license": "GPL-3.0-only",
   "repository": {

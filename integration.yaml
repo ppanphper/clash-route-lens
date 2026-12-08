@@ -1,6 +1,7 @@
 # 合并到 Sub-Store 引用模板的顶层。
 # 此配置分发静态页面；本机自动模式通过原生组件启动。
 # 更新并应用订阅时，Mihomo 为首次使用的目录下载工具包。
+# v0.3.0 起，打开静态面板时检查发布版本，新版由核心覆盖安装并刷新页面。
 external-ui: ui
 external-ui-name: route-lens
 external-ui-url: "https://github.com/ppanphper/clash-route-lens/releases/latest/download/route-lens.zip"
