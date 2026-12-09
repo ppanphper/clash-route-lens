@@ -6,22 +6,23 @@
 
 ## 本机自动模式
 
-v0.2.0 增加本机读取组件。页面和配置接口放在同一个本机地址，直接读取 Clash Verge 最终生成配置、本机规则缓存和核心当前选择。日常使用直接选端口、填域名，订阅生成与更新继续交给 Sub-Store 和 Clash Verge。
+v0.4.0 支持由 Clash Verge 自动启动和更新本机读取组件。页面和配置接口放在同一个本机地址，直接读取 Clash Verge 最终生成配置、本机规则缓存和核心当前选择。日常使用直接选端口、填域名，订阅生成与更新继续交给 Sub-Store 和 Clash Verge。
 
 组件是本机文件读取器与页面服务，代理流量仍由现有的单个 Mihomo 核心处理。目标域名只作为匹配字符串。
 
 ### 首次使用
 
-1. 下载与你的系统和处理器对应的 ZIP 并解压。
-2. 启动 Clash Verge，应用准备查询的订阅。
-3. 启动 Route Lens，本机页面会自动打开。
+1. 先运行 Clash Verge 完成初始化并应用订阅，再退出客户端。
+2. 下载与你的系统和处理器对应的原生 ZIP 并解压。
+3. 运行包内的接入入口，按提示完成一次安装。
+4. 启动 Clash Verge，从 Web UI 列表打开新增的本机页面。
 
-| 系统 | 安装包 | 启动方式 |
+| 系统 | 安装包 | 首次接入 |
 | --- | --- | --- |
-| macOS Apple Silicon | `route-lens-macos-arm64.zip` | 双击 `启动 Route Lens.command` |
-| macOS Intel | `route-lens-macos-amd64.zip` | 双击 `启动 Route Lens.command` |
-| Windows x64 | `route-lens-windows-amd64.zip` | 双击 `route-lens.exe` |
-| Linux x64 | `route-lens-linux-amd64.zip` | 执行 `./route-lens` |
+| macOS Apple Silicon | `route-lens-macos-arm64.zip` | 双击 `接入 Clash Verge.command` |
+| macOS Intel | `route-lens-macos-amd64.zip` | 双击 `接入 Clash Verge.command` |
+| Windows x64 | `route-lens-windows-amd64.zip` | 双击 `接入 Clash Verge.cmd` |
+| Linux x64 | `route-lens-linux-amd64.zip` | 执行 `./install.sh` |
 
 页面地址：
 
@@ -29,7 +30,9 @@ v0.2.0 增加本机读取组件。页面和配置接口放在同一个本机地�
 http://127.0.0.1:17891/
 ```
 
-也可将该地址加入 Clash Verge 的 Web UI 列表。各台电脑各自运行本机组件，即可读取各自的配置与节点选择。保持组件进程运行；关闭其终端窗口会结束页面服务。新版组件通过 Release 安装包更新。
+安装入口会将该地址加入 Clash Verge 的 Web UI 列表，并登记启动脚本。每次启动 Clash，读取服务会在后台运行并检查新版本。更新覆盖原生组件与内嵌网页，版本相同时复用当前服务。各电脑读取各自的配置和选择，共享订阅保持原样。
+
+首次安装完成后，日常只需启动 Clash。启动流程与更新记录见 [随 Clash 启动与更新](docs/managed-startup.md)。原有手动运行方式 `./route-lens` 仍可使用。
 
 macOS 首次打开下载的组件时，按系统提示确认运行。自定义启动参数：
 
@@ -96,7 +99,7 @@ http://%host:%port/ui/route-lens/#host=%host&port=%port&secret=%secret
 
 `route-lens.zip` 是静态页面包。各系统的原生 ZIP 包含本机组件及内嵌页面，在本机启动组件后即可自动读取配置。Mihomo 的 UI 下载配置只负责静态文件分发。
 
-自动更新覆盖 Mihomo 托管的静态网页。`17891` 上的本机组件与内嵌页面继续通过原生 ZIP 更新。实现细节见 [网页自动更新](docs/ui-updates.md)。
+自动更新覆盖 Mihomo 托管的静态网页。`17891` 上的本机组件与内嵌页面由 v0.4.0 的 Clash 启动入口自动更新。两种方式使用各自的入口，静态页面更新细节见 [网页自动更新](docs/ui-updates.md)。
 
 ## 结果依据与适配范围
 

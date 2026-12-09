@@ -26,6 +26,8 @@
 | `GET /api/local/data?key=geosite` | 本机 `geosite.dat` |
 | `GET /api/local/data?key=geoip` | 本机 `geoip.dat` |
 | `GET /api/local/data?key=provider:名称` | 配置指定 `path` 的规则文件 |
+| `GET /api/local/info` | 应用标识、版本与当前可执行文件路径 |
+| `POST /api/local/shutdown` | 退出读取服务，供原生更新流程使用 |
 
 状态响应结构：
 
@@ -49,9 +51,9 @@ interface LocalState {
 
 ## 安装与版本分发
 
-本机组件与页面一起打包成各平台的原生 ZIP。每台电脑解压启动组件后即可工作。它使用现有 Mihomo 核心的读取接口，组件本身负责静态页面和本机文件读取。
+本机组件与页面一起打包成各平台的原生 ZIP。每台电脑首次运行包内的接入入口后，Clash 启动脚本会自动管理组件。它使用现有 Mihomo 核心的读取接口，组件本身负责静态页面和本机文件读取。
 
-Mihomo 的 `external-ui-url` 继续分发静态 `route-lens.zip`。本机组件通过独立的系统安装包更新。两个包使用同一套前端源码。
+Mihomo 的 `external-ui-url` 继续分发静态 `route-lens.zip`。本机组件由 Clash 启动入口检查 Release 并自动安装适配系统的原生包。两个包使用同一套前端源码。详见 [随 Clash 启动与更新](managed-startup.md)。
 
 ## 源码依据
 

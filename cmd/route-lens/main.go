@@ -31,6 +31,8 @@ type object = map[string]any
 
 type app struct {
 	configPath string
+	server     *http.Server
+	stopped    chan error
 }
 
 func main() {
@@ -38,12 +40,36 @@ func main() {
 	port := flag.Int("port", 17891, "Local page port")
 	noOpen := flag.Bool("no-open", false, "Keep the browser closed on startup")
 	showVersion := flag.Bool("version", false, "Print the application version")
+	install := flag.Bool("install", false, "Install Route Lens and register the Clash Verge startup script")
+	managed := flag.Bool("managed", false, "Start Route Lens in the background and check for updates")
+	manageWorker := flag.Bool("manage-worker", false, "Run the startup update worker")
+	installDir := flag.String("install-dir", "", "Route Lens installation directory")
+	vergeDir := flag.String("verge-dir", "", "Clash Verge data directory for installation")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println("Route Lens", version)
 		return
 	}
-	server := &app{configPath: *configPath}
+	options := managedOptions{InstallDir: *installDir, VergeDir: *vergeDir, ConfigPath: *configPath, Port: *port}
+	if *install || *managed || *manageWorker {
+		if err := options.resolve(); err != nil {
+			log.Fatal(err)
+		}
+		var err error
+		switch {
+		case *install:
+			err = installManaged(options)
+		case *managed:
+			err = launchManager(options)
+		default:
+			err = manageStartup(options)
+		}
+		if err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	server := &app{configPath: *configPath, stopped: make(chan error)}
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		log.Fatal(err)
@@ -51,6 +77,8 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/local/state", server.state)
 	mux.HandleFunc("GET /api/local/data", server.data)
+	mux.HandleFunc("GET /api/local/info", server.info)
+	mux.HandleFunc("POST /api/local/shutdown", server.shutdown)
 	assets, err := fs.Sub(ui, "ui")
 	if err != nil {
 		log.Fatal(err)
@@ -78,7 +106,31 @@ func main() {
 		}
 		mux.ServeHTTP(w, r)
 	})
-	log.Fatal(http.Serve(listener, handler))
+	server.server = &http.Server{Handler: handler}
+	if err := server.server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+	if err := <-server.stopped; err != nil {
+		log.Printf("退出读取组件：%v", err)
+	}
+}
+
+func (a *app) info(w http.ResponseWriter, r *http.Request) {
+	executable, err := os.Executable()
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, serviceInfo{Application: "route-lens", Version: version, Executable: executable})
+}
+
+func (a *app) shutdown(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNoContent)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		a.stopped <- a.server.Shutdown(ctx)
+	}()
 }
 
 func openBrowser(address string) {
@@ -99,21 +151,9 @@ func openBrowser(address string) {
 func (a *app) readConfig() (object, string, error) {
 	path := a.configPath
 	if path == "" {
-		home, err := os.UserHomeDir()
+		root, err := userDataDir()
 		if err != nil {
 			return nil, "", err
-		}
-		var root string
-		switch runtime.GOOS {
-		case "darwin":
-			root = filepath.Join(home, "Library", "Application Support")
-		case "windows":
-			root = os.Getenv("APPDATA")
-		default:
-			root = os.Getenv("XDG_DATA_HOME")
-			if root == "" {
-				root = filepath.Join(home, ".local", "share")
-			}
 		}
 		path = filepath.Join(root, "io.github.clash-verge-rev.clash-verge-rev", "clash-verge.yaml")
 	}

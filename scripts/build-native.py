@@ -46,6 +46,19 @@ for target in targets:
             launcher.write_text('#!/bin/sh\ncd "$(dirname "$0")"\nexec ./route-lens "$@"\n')
             launcher.chmod(0o755)
             archive.write(launcher, launcher.name)
+            installer = stage / '接入 Clash Verge.command'
+            installer.write_text('#!/bin/sh\ncd "$(dirname "$0")"\nprintf "请先退出 Clash Verge，然后按回车开始接入。\\n"\nread -r answer\n./route-lens --install\nresult=$?\nprintf "按回车关闭窗口。\\n"\nread -r answer\nexit "$result"\n')
+            installer.chmod(0o755)
+            archive.write(installer, installer.name)
+        elif target_os == 'windows':
+            installer = stage / '接入 Clash Verge.cmd'
+            installer.write_bytes('@echo off\r\nchcp 65001 >nul\r\necho 请先退出 Clash Verge，然后按任意键开始接入。\r\npause >nul\r\n"%~dp0route-lens.exe" --install\r\nset "result=%errorlevel%"\r\npause\r\nexit /b %result%\r\n'.encode('utf-8'))
+            archive.write(installer, installer.name)
+        else:
+            installer = stage / 'install.sh'
+            installer.write_text('#!/bin/sh\ncd "$(dirname "$0")"\nexec ./route-lens --install "$@"\n')
+            installer.chmod(0o755)
+            archive.write(installer, installer.name)
         for name in ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']:
             archive.write(root / name, name)
         add_source(archive, root)

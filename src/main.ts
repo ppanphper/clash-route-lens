@@ -197,6 +197,12 @@ async function syncLocal(recalculate = true): Promise<void> {
       return;
     }
     setLocalMode(true);
+    if (isNewerVersion(state.version, version)) {
+      message('update-message', ` · 已更新至 ${state.version}，正在刷新…`);
+      await fetch(location.href, { cache: 'reload', credentials: 'same-origin' });
+      location.reload();
+      return;
+    }
     const raw = JSON.stringify(state.config);
     const choices = JSON.stringify(state.proxies);
     const hadResult = Boolean(lastResult);
